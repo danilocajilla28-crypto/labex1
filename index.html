@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Chemistry Procedure Arrangement Quiz</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- SortableJS for excellent mobile touch drag-and-drop support -->
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            /* Prevent pull-to-refresh on mobile while dragging */
+            overscroll-behavior-y: contain; 
+        }
+
+        /* CSS Counter for ordered list numbering */
+        .sortable-list {
+            counter-reset: list-counter;
+        }
+
+        .sortable-item {
+            counter-increment: list-counter;
+            transition: border-color 0.2s, background-color 0.2s;
+        }
+
+        /* Beautiful numbered circles */
+        .sortable-item .number-badge::before {
+            content: counter(list-counter);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            background-color: #eff6ff;
+            color: #2563eb;
+            border-radius: 50%;
+            font-weight: 700;
+            font-size: 0.875rem;
+        }
+
+        /* SortableJS Classes for visual feedback during dragging */
+        .sortable-ghost {
+            opacity: 0.4;
+            background-color: #f9fafb;
+            border: 2px dashed #cbd5e1 !important;
+        }
+        
+        .sortable-drag {
+            cursor: grabbing !important;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            transform: scale(1.02);
+        }
+
+        /* Status colors */
+        .item-correct {
+            border-color: #10b981 !important;
+            background-color: #ecfdf5 !important;
+        }
+        .item-correct .number-badge::before {
+            background-color: #10b981;
+            color: white;
+        }
+        .item-incorrect {
+            border-color: #ef4444 !important;
+            background-color: #fef2f2 !important;
+        }
+        .item-incorrect .number-badge::before {
+            background-color: #ef4444;
+            color: white;
+        }
+
+        /* Hide scrollbar for cleaner look on tabs if they overflow */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="md:p-8 text-gray-800 pb-32 md:pb-8">
+
+    <div class="max-w-3xl mx-auto bg-white min-h-screen md:min-h-0 md:rounded-3xl md:shadow-xl overflow-hidden flex flex-col">
+        
+        <!-- Header -->
+        <div class="bg-blue-600 text-white pt-10 pb-6 px-6 md:pt-8 text-center rounded-b-3xl md:rounded-none shadow-sm z-10">
+            <h1 class="text-2xl md:text-3xl font-bold tracking-tight">Procedure Quiz</h1>
+            <p class="mt-2 text-blue-100 text-sm md:text-base">Drag the handle (<svg class="w-4 h-4 inline-block opacity-75" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16"></path></svg>) to order the steps.</p>
+        </div>
+
+        <!-- Mobile-friendly iOS-style Tabs -->
+        <div class="px-4 pt-6 pb-2">
+            <div class="flex p-1 space-x-1 bg-gray-100/80 rounded-xl overflow-x-auto no-scrollbar">
+                <button id="tab-gravimetric" class="flex-1 py-2.5 px-4 rounded-lg text-sm font-semibold shadow-sm bg-white text-blue-600 focus:outline-none transition-all whitespace-nowrap" onclick="switchQuiz('gravimetric')">
+                    Gravimetric
+                </button>
+                <button id="tab-alum" class="flex-1 py-2.5 px-4 rounded-lg text-sm font-medium text-gray-500 hover:text-gray-700 focus:outline-none transition-all whitespace-nowrap" onclick="switchQuiz('alum')">
+                    Synthesis of Alum
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Content area (Scrollable) -->
+        <div class="flex-1 px-4 md:px-8 pb-6">
+            <h2 id="quiz-title" class="text-lg md:text-xl font-bold my-4 text-center text-gray-800"></h2>
+            
+            <ul id="procedure-list" class="sortable-list space-y-3 relative pb-4">
+                <!-- List items injected by JS -->
+            </ul>
+        </div>
+
+        <!-- Sticky Bottom Action Bar -->
+        <div class="fixed bottom-0 left-0 right-0 bg-white/90 backdrop-blur-md border-t border-gray-200 p-4 md:p-6 shadow-[0_-10px_20px_-10px_rgba(0,0,0,0.1)] md:relative md:bg-gray-50 md:backdrop-blur-none z-50">
+            <div class="max-w-3xl mx-auto">
+                <!-- Feedback Message -->
+                <div id="feedback-message" class="text-sm md:text-base font-semibold text-center mb-3 min-h-[1.5rem] transition-colors duration-300"></div>
+                
+                <!-- Buttons -->
+                <div class="flex gap-3">
+                    <button onclick="resetCurrentQuiz()" class="w-1/3 py-3 md:py-3.5 bg-gray-100 hover:bg-gray-200 active:bg-gray-300 text-gray-700 font-semibold rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-opacity-50 flex items-center justify-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                        <span class="hidden sm:inline">Reset</span>
+                    </button>
+                    <button onclick="checkAnswer()" class="w-2/3 py-3 md:py-3.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold rounded-xl transition-colors shadow-lg shadow-blue-600/30 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50 flex items-center justify-center gap-2 text-lg">
+                        Check Answer
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data Structure
+        const quizData = {
+            gravimetric: {
+                title: "Steps for Gravimetric Analysis (Precipitation)",
+                correctOrder: [
+                    "Taring of crucibles.",
+                    "Weighing of the samples.",
+                    "Dissolution of sample.",
+                    "Precipitation of the analyte.",
+                    "Digestion.",
+                    "Filtration and Washing.",
+                    "Drying and/or ignition.",
+                    "Weighing of the residue."
+                ]
+            },
+            alum: {
+                title: "Synthesis of Alum: Step-by-Step",
+                correctOrder: [
+                    "<strong>Initial Weighing:</strong> Obtain a small piece of aluminum metal (usually foil or scrap), weigh it precisely on an analytical balance, and record this starting mass.",
+                    "<strong>Alkaline Dissolution:</strong> Place the aluminum in a beaker and carefully add a concentrated potassium hydroxide (KOH) solution. Heat it gently under a fume hood until the aluminum completely dissolves (this will bubble and release hydrogen gas).",
+                    "<strong>First Filtration:</strong> Once dissolved, filter the warm, dark mixture through standard filter paper to remove any solid impurities or unreacted materials, collecting the clear liquid (filtrate) in a clean beaker.",
+                    "<strong>Acidification:</strong> Slowly and carefully stir sulfuric acid (H₂SO₄) into the clear filtrate. White, chunky solid (aluminum hydroxide) will initially form and make the solution look cloudy.",
+                    "<strong>Heating to Clarify:</strong> Gently heat and continuously stir the cloudy acidic solution until all of the white solid completely dissolves, leaving you with a clear liquid once again.",
+                    "<strong>Ice Bath Crystallization:</strong> Remove the beaker from the heat and place it directly into an ice-water bath. Let it sit undisturbed for 10–15 minutes so the alum crystals can form and grow.",
+                    "<strong>Vacuum Filtration:</strong> Once a good amount of crystals has formed, collect them by pouring the mixture through a Büchner funnel attached to a vacuum flask to rapidly pull the liquid away from the solid.",
+                    "<strong>Washing the Crystals:</strong> While the vacuum is still running, wash the crystals in the funnel with a small amount of a cold ethanol-water mixture to rinse away soluble impurities and help the crystals dry faster.",
+                    "<strong>Overnight Drying:</strong> Transfer the damp, freshly washed alum crystals onto a pre-weighed watch glass or a dry piece of filter paper. Leave them in a safe place to air dry completely overnight.",
+                    "<strong>Final Mass Determination:</strong> The next day, once the crystals are completely dry, weigh the watch glass (or filter paper) with the crystals on it. Subtract the mass of the empty glass/paper to get the exact final mass of your synthesized alum."
+                ]
+            }
+        };
+
+        let currentQuizId = 'gravimetric';
+        const listElement = document.getElementById('procedure-list');
+        const feedbackElement = document.getElementById('feedback-message');
+        let sortableInstance = null; // Store the SortableJS instance
+
+        function shuffleArray(array) {
+            const newArr = [...array];
+            for (let i = newArr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArr[i], newArr[j]] = [newArr[j], newArr[i]];
+            }
+            return newArr;
+        }
+
+        function loadQuiz(quizId) {
+            currentQuizId = quizId;
+            const data = quizData[quizId];
+            
+            document.getElementById('quiz-title').textContent = data.title;
+            feedbackElement.textContent = '';
+            
+            listElement.innerHTML = '';
+            
+            const displayItems = [...data.correctOrder];
+            quizData[quizId].strippedCorrectOrder = [...displayItems];
+            
+            const shuffledItems = shuffleArray(displayItems);
+
+            shuffledItems.forEach(itemText => {
+                const li = document.createElement('li');
+                // Updated mobile-friendly styling for list items
+                li.className = 'sortable-item bg-white border-2 border-gray-100 rounded-2xl p-3 md:p-4 shadow-[0_2px_8px_-4px_rgba(0,0,0,0.1)] flex items-start gap-3 touch-manipulation';
+                li.setAttribute('data-content', itemText); 
+                
+                // Touch-friendly Drag handle
+                const handle = document.createElement('div');
+                handle.className = 'drag-handle cursor-grab active:cursor-grabbing p-2 -ml-2 text-gray-400 hover:text-blue-500 active:bg-blue-50 rounded-xl transition-colors flex-shrink-0 touch-none';
+                handle.innerHTML = `<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 8h16M4 16h16"></path></svg>`;
+                
+                // Number badge container (content populated by CSS counter)
+                const numberBadge = document.createElement('div');
+                numberBadge.className = 'number-badge flex-shrink-0 mt-1';
+
+                // Text Content
+                const textContainer = document.createElement('div');
+                textContainer.className = 'flex-1 pt-1';
+                
+                const textSpan = document.createElement('span');
+                // Improved typography for mobile readability
+                textSpan.className = 'text-gray-700 font-medium text-sm md:text-base leading-relaxed inline-block';
+                textSpan.innerHTML = itemText;
+
+                textContainer.appendChild(textSpan);
+
+                li.appendChild(handle);
+                li.appendChild(numberBadge);
+                li.appendChild(textContainer);
+                listElement.appendChild(li);
+            });
+
+            // Initialize or Re-initialize SortableJS
+            if (sortableInstance) {
+                sortableInstance.destroy();
+            }
+            
+            sortableInstance = new Sortable(listElement, {
+                animation: 250,
+                easing: "cubic-bezier(0.25, 1, 0.5, 1)", // Smooth easing
+                handle: '.drag-handle', // Only allow dragging from the icon
+                ghostClass: 'sortable-ghost',
+                dragClass: 'sortable-drag',
+                forceFallback: true, // Forces smooth custom dragging on mobile iOS/Android
+                fallbackClass: 'sortable-drag',
+                onStart: function () {
+                    // Clear validation colors when user starts moving things again
+                    clearFeedbackStyles();
+                }
+            });
+        }
+
+        function switchQuiz(quizId) {
+            const tabGravimetric = document.getElementById('tab-gravimetric');
+            const tabAlum = document.getElementById('tab-alum');
+
+            // iOS Toggle styling
+            if (quizId === 'gravimetric') {
+                tabGravimetric.className = 'flex-1 py-2.5 px-4 rounded-lg text-sm font-semibold shadow-sm bg-white text-blue-600 focus:outline-none transition-all whitespace-nowrap';
+                tabAlum.className = 'flex-1 py-2.5 px-4 rounded-lg text-sm font-medium text-gray-500 hover:text-gray-700 focus:outline-none transition-all whitespace-nowrap';
+            } else {
+                tabAlum.className = 'flex-1 py-2.5 px-4 rounded-lg text-sm font-semibold shadow-sm bg-white text-blue-600 focus:outline-none transition-all whitespace-nowrap';
+                tabGravimetric.className = 'flex-1 py-2.5 px-4 rounded-lg text-sm font-medium text-gray-500 hover:text-gray-700 focus:outline-none transition-all whitespace-nowrap';
+            }
+            loadQuiz(quizId);
+        }
+
+        function resetCurrentQuiz() {
+            // Add a little haptic-like visual feedback
+            const btn = event.currentTarget;
+            btn.style.transform = 'scale(0.95)';
+            setTimeout(() => btn.style.transform = 'scale(1)', 100);
+            
+            loadQuiz(currentQuizId);
+        }
+
+        function clearFeedbackStyles() {
+            const items = listElement.querySelectorAll('li');
+            items.forEach(item => {
+                item.classList.remove('item-correct', 'item-incorrect');
+            });
+            feedbackElement.textContent = '';
+        }
+
+        function checkAnswer() {
+            clearFeedbackStyles();
+            
+            const currentItems = Array.from(listElement.querySelectorAll('li'));
+            const correctOrder = quizData[currentQuizId].strippedCorrectOrder;
+            
+            let allCorrect = true;
+            let correctCount = 0;
+
+            currentItems.forEach((item, index) => {
+                const itemText = item.getAttribute('data-content');
+                if (itemText === correctOrder[index]) {
+                    item.classList.add('item-correct');
+                    correctCount++;
+                } else {
+                    item.classList.add('item-incorrect');
+                    allCorrect = false;
+                }
+            });
+
+            if (allCorrect) {
+                feedbackElement.innerHTML = "🎉 <span class='text-green-600'>Perfect! All steps are correct.</span>";
+            } else {
+                feedbackElement.innerHTML = `⚠️ <span class='text-orange-600'>${correctCount} of ${correctOrder.length} in correct position.</span>`;
+            }
+            
+            // Scroll to bottom on mobile so they see the feedback
+            if(window.innerWidth < 768) {
+               window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+            }
+        }
+
+        window.onload = () => {
+            loadQuiz('gravimetric');
+        };
+    </script>
+</body>
+</html>
